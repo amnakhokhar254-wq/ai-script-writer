@@ -1,164 +1,102 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Muhammad AI Studio</title>
+<meta charset="utf-8">
+<title>Script writing agent</title>
+<meta name="claude:search" content="An AI script writer for videos, short films, ads and podcasts. You describe an idea, choose a format, length and tone, and get a draft script, then ask for changes. It looks like a screenplay page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--line:#2a2350;--panel:#0d0a1c;--text:#f1eeff;--mute:#a49dc9;--g:linear-gradient(110deg,#7c3aed,#2563eb)}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f2fb;--page:#fff;--ink:#17152b;--mute:#605d7a;--blue:#5b3fe0;--on:#fff;--line:#dcd9ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e1a;--page:#1a1829;--ink:#eeecfa;--mute:#a6a2c0;--blue:#a894ff;--on:#140f2e;--line:#322f49;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0e1a;--page:#1a1829;--ink:#eeecfa;--mute:#a6a2c0;--blue:#a894ff;--on:#140f2e;--line:#322f49;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:#000 radial-gradient(90% 45% at 50% 0,#27104f,transparent) no-repeat;color:var(--text);font:16px/1.5 system-ui,sans-serif;min-height:100vh}
-.wrap{max-width:760px;margin:auto;padding:16px 16px 96px}
-h1{font-size:1.5rem;margin:8px 0 16px;letter-spacing:-.02em}
-h2{font-size:1.15rem;margin:8px 0}
-input,select,textarea,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;margin:6px 0}
-button{background:var(--g);border:0;font-weight:600;cursor:pointer;transition:transform .15s}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.5}
-button.alt{background:var(--panel);border:1px solid var(--line)}
-:focus-visible{outline:2px solid #a78bfa}
-#cmd{min-height:130px;border:2px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--g) border-box;font-size:1.05rem}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:#07050f;border-top:1px solid var(--line);padding:6px}
-nav button{background:none;margin:0;font-size:.85rem;white-space:nowrap;color:var(--mute)}
-nav button.on{background:var(--g);color:#fff}
-.hide{display:none!important}
-.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
-.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .4s}
-.err{color:#ff9bb0}.mute{color:var(--mute)}
-img,video,audio{max-width:100%;border-radius:12px;display:block;margin:8px 0}
-a.dl{color:#c4b5fd}
-.item{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:32px 16px 48px}
+h1{font-size:clamp(2rem,9vw,3rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 20px}
+.card{background:var(--page);border:1px solid var(--line);border-radius:20px;padding:8px 18px 18px}
+label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+button{font:600 1rem "Instrument Sans",system-ui,sans-serif;background:var(--blue);color:var(--on);border:0;border-radius:999px;padding:13px 22px;margin-top:16px;cursor:pointer}
+#write{width:100%}
+button.alt{background:transparent;color:var(--blue);border:1px solid var(--blue);margin-left:8px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#script{background:var(--page);border:1px solid var(--line);border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.6 "Courier Prime",monospace;padding:24px 20px;margin-top:8px}
+#status{color:var(--mute);min-height:1.5em}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="login" class="wrap">
- <h1>Muhammad AI Studio</h1>
- <p class="mute">Private studio. Apne password se andar aayein.</p>
- <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
- <button id="loginBtn">Login</button>
- <button id="preview" class="alt">Sirf design dekhein (backend ke baghair)</button>
- <p id="loginMsg" class="err" role="alert"></p>
+<main>
+<h1>Script writing agent</h1>
+<div class="card">
+<div id="keybox" hidden><label for="key">Your Anthropic API key</label><input id="key" type="password" autocomplete="off" placeholder="Not saved, used only in this tab"></div>
+<label for="idea">What is your script about?</label>
+<textarea id="idea" rows="3" placeholder="A 60-second ad for a neighborhood bakery that opens at 5 am"></textarea>
+<div class="row">
+<div><label for="format">Format</label><select id="format"><option>YouTube video</option><option>TikTok or Reel</option><option>Short film</option><option>Advertisement</option><option>Podcast episode</option></select></div>
+<div><label for="len">Length</label><select id="len"><option>30 seconds</option><option selected>60 seconds</option><option>3 minutes</option><option>8 minutes</option></select></div>
+<div><label for="tone">Tone</label><select id="tone"><option>Friendly</option><option>Funny</option><option>Dramatic</option><option>Informative</option><option>Inspiring</option></select></div>
 </div>
-
-<div id="app" class="wrap hide">
- <h1>Muhammad AI Studio</h1>
- <h2 id="heading"></h2>
- <div id="form"></div>
- <div id="status" aria-live="polite"></div>
- <div id="out"></div>
+<button id="write">Write script</button>
 </div>
-<nav id="nav" class="hide"></nav>
-
+<p id="status" role="status"></p>
+<div id="out" hidden>
+<div id="script"></div>
+<label for="change">What should change?</label>
+<textarea id="change" rows="2" placeholder="Make the opening hook stronger"></textarea>
+<button id="revise">Revise script</button><button id="copy" class="alt">Copy script</button>
+</div>
+</main>
 <script>
 const $=id=>document.getElementById(id);
-const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const sel=(name,opts)=>el('select',{name,ariaLabel:name},...opts.map(o=>el('option',{textContent:o})));
-const area=(ph,id)=>el('textarea',{name:'prompt',placeholder:ph,id:id||'',rows:4});
-const file=()=>el('label',{className:'mute'},'Image se video (optional)',el('input',{type:'file',name:'image',accept:'image/*'}));
-const ratio=()=>sel('ratio',['9:16','16:9','1:1']);
-const voice=()=>sel('voice',['Urdu male','Hindi male','English male']);
-
-const TOOLS={
- command:['Command',()=>[area('Masalan: Make a complete 60-second Urdu YouTube Short about sabr','cmd')]],
- image:['Image',()=>[area('Image kaisi ho?'),el('div',{className:'row'},sel('style',['Realistic','Cinematic','Anime','3D']),ratio())]],
- video:['Video',()=>[area('Video mein kya ho?'),file(),el('div',{className:'row'},sel('duration',['5 sec','10 sec']),ratio())]],
- full:['Full video',()=>[area('Topic: Allah par bharosa rakho, Urdu Islamic motivational'),el('div',{className:'row'},sel('duration',['30 sec','60 sec','90 sec']),ratio()),voice(),sel('music',['Soft ambient','Cinematic','No music']),sel('subtitles',['Subtitles on','Subtitles off'])]],
- voice:['Voice',()=>[area('Jo text bolna hai, yahan likhein'),voice(),el('div',{className:'row'},sel('speed',['1.0x','0.8x','1.2x']),sel('style',['Calm','Energetic','Narration']))]]
+const RULES="You are an expert script writing agent. Plan the hook, structure and ending silently, then output only the finished script in plain text without Markdown. Include a title, scene headings, visual or sound directions in [brackets], and speaker names in capitals. Fit the requested length (about 140 spoken words per minute). Write in the language of the user's idea. When asked for changes, return the whole revised script.";
+let history=[],draft="",sample=null,ready=false;
+async function direct(messages,{onText}){
+  const key=$("key").value.trim();
+  if(!key)throw{code:"no_key"};
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-6",max_tokens:8000,messages})});
+  if(!res.ok)throw{code:res.status===429?"rate_limited":res.status===401?"bad_key":"failed"};
+  const d=await res.json();
+  const text=d.content.filter(c=>c.type==="text").map(c=>c.text).join("");
+  onText({text});
+  return{text,truncated:d.stop_reason==="max_tokens"};
+}
+const loading=(window.claude?claude.use("sample"):Promise.resolve(null)).catch(()=>null).then(s=>{sample=s||direct;$("keybox").hidden=!!s;ready=true});
+function busy(b){$("write").disabled=$("revise").disabled=$("copy").disabled=b}
+async function run(prior,message){
+  if(!ready){$("status").textContent="Connecting…";await loading}
+  busy(true);$("status").textContent="Writing…";$("out").hidden=false;
+  const msgs=[...prior,{role:"user",content:message}];
+  try{
+    const r=await sample(msgs,{cache:false,onText:({text})=>{$("script").textContent=text}});
+    draft=r.text;$("script").textContent=draft;
+    history=[msgs[0],{role:"assistant",content:draft}];
+    $("status").textContent=r.truncated?"The script was cut off. Ask for a shorter version.":"Draft ready.";
+    return true;
+  }catch(e){
+    $("script").textContent=draft;$("out").hidden=!draft;
+    $("status").textContent=e.code==="no_key"?"Add your API key first.":e.code==="bad_key"?"That API key was rejected. Check it and try again.":e.code==="rate_limited"?"Usage limit reached. Wait a little, then try again.":"The script wasn’t written. Try again.";
+    return false;
+  }finally{busy(false)}
+}
+$("write").onclick=()=>{
+  const idea=$("idea").value.trim();
+  if(!idea){$("status").textContent="Type your idea first.";$("idea").focus();return}
+  run([],`${RULES}\n\nFormat: ${$("format").value}\nLength: ${$("len").value}\nTone: ${$("tone").value}\nIdea: ${idea}`);
 };
-const PAGES={images:['My Images','image'],videos:['My Videos','video'],projects:['My Projects','full']};
-
-let preview=false;
-const load=()=>{try{return JSON.parse(localStorage.getItem('mas'))||[]}catch{return[]}};
-const save=x=>{try{localStorage.setItem('mas',JSON.stringify(x.slice(0,100)))}catch{}};
-
-async function api(path,opt={}){
- let r;
- try{r=await fetch('/api/'+path,{credentials:'same-origin',...opt})}
- catch{throw Error('Server se rabta nahi hua. Internet check karein.')}
- if(!(r.headers.get('content-type')||'').includes('json'))throw Error('Backend abhi connect nahi hai.');
- const d=await r.json();
- if(!r.ok)throw Error(d.error||'Request fail hui ('+r.status+')');
- return d;
-}
-
-function route(t){
- t=t.toLowerCase();
- if(/complete|full|short|motivational|minute|60.?sec|vlog/.test(t))return'full';
- if(/thumbnail|image|photo|picture|tasveer/.test(t))return'image';
- if(/video|clip/.test(t))return'video';
- if(/voice|awaz|narrat/.test(t))return'voice';
- return'image';
-}
-
-function media(h){
- const box=el('div');
- const tag=h.type==='voice'?'audio':h.type==='image'?'img':'video';
- if(h.url&&/^(https:|\/)/.test(h.url))box.append(el(tag,{src:h.url,controls:true,alt:h.prompt}),el('a',{className:'dl',href:h.url,download:'',textContent:'Download'}));
- return box;
-}
-
-function show(page){
- [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.p===page));
- $('form').replaceChildren();$('out').replaceChildren();$('status').replaceChildren();
- if(PAGES[page]){
-  const[title,type]=PAGES[page];$('heading').textContent=title;
-  const list=load().filter(h=>h.type===type);
-  if(!list.length)return $('out').append(el('p',{className:'mute',textContent:'Abhi kuch nahi. Kuch banayein to yahan save hoga.'}));
-  list.forEach(h=>$('out').append(el('div',{className:'item'},el('div',{textContent:h.prompt}),el('small',{className:'mute',textContent:h.date}),media(h))));
-  return;
- }
- const[title,fields]=TOOLS[page];
- $('heading').textContent=page==='command'?'Aaj kya banana hai?':title;
- const go=el('button',{textContent:'Generate',onclick:()=>generate(page,go)});
- $('form').append(...fields(),go);
-}
-
-async function generate(tool,btn){
- const data=new FormData();
- $('form').querySelectorAll('[name]').forEach(f=>{
-  if(f.type==='file'){if(f.files[0])data.append(f.name,f.files[0])}else data.append(f.name,f.value.trim())
- });
- const prompt=data.get('prompt');
- const fail=m=>$('status').replaceChildren(el('p',{className:'err',textContent:m}));
- if(!prompt)return fail('Pehle apni command likhein.');
- const type=tool==='command'?route(prompt):tool;
- const fill=el('i'),msg=el('p',{textContent:'Shuru ho raha hai ('+TOOLS[type][0]+')'});
- $('status').replaceChildren(msg,el('div',{className:'bar'},fill));$('out').replaceChildren();
- btn.disabled=true;
- try{
-  let d=await api('generate/'+type,{method:'POST',body:data});
-  for(let n=0;d.jobId&&d.status!=='done';n++){
-   if(n>300)throw Error('Bohat der ho gayi. Dobara koshish karein.');
-   await new Promise(r=>setTimeout(r,3000));
-   d={jobId:d.jobId,...await api('jobs/'+encodeURIComponent(d.jobId))};
-   if(d.status==='error')throw Error(d.error||'Generation fail hui.');
-   fill.style.width=(d.progress||0)+'%';msg.textContent=d.step||'Ban raha hai';
-  }
-  if(!d.url)throw Error('Server ne file nahi bheji.');
-  const h={type,prompt,url:d.url,date:new Date().toLocaleString()};
-  save([h,...load()]);
-  fill.style.width='100%';msg.textContent='Tayyar hai';
-  $('out').append(media(h));
- }catch(e){fail(e.message)}
- btn.disabled=false;
-}
-
-function enter(){
- $('login').classList.add('hide');$('app').classList.remove('hide');$('nav').classList.remove('hide');
- const all={...TOOLS,...PAGES};
- $('nav').replaceChildren(...Object.keys(all).map(p=>{const b=el('button',{textContent:all[p][0],onclick:()=>show(p)});b.dataset.p=p;return b}));
- show('command');
-}
-
-$('loginBtn').onclick=async()=>{
- try{
-  await api('login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pass').value})});
-  enter();
- }catch(e){$('loginMsg').textContent=e.message}
+$("revise").onclick=async()=>{
+  const c=$("change").value.trim();
+  if(!c){$("status").textContent="Say what to change first.";$("change").focus();return}
+  if(await run(history,c))$("change").value="";
 };
-$('preview').onclick=()=>{preview=true;enter()};
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(draft);$("status").textContent="Copied."}
+  catch(e){getSelection().selectAllChildren($("script"));$("status").textContent="Script selected. Copy it from the menu."}
+};
 </script>
 </body>
 </html>
